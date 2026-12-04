@@ -4,24 +4,30 @@ on:
   schedule:
     # Запускается каждые 30 минут с 12:00 до 17:00 по Москве (9:00 - 14:00 UTC)
     - cron: '0,30 9-14 * * *'
-  workflow_dispatch: # Позволяет запустить вручную для теста
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   update-pdf:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
 
       - name: Download PDF from college
         run: |
-          # Скачиваем файл, притворяясь обычным браузером
           curl -L -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" -o zamena4k.pdf "https://www.bgtc.su/wp-content/uploads/2026/08/zamena4k.pdf"
+          
+      - name: Configure git
+        run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
           
       - name: Commit and push if changed
         run: |
-          git config --global user.name 'github-actions[bot]'
-          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
           git add zamena4k.pdf
-          # Если файл изменился, сохраняем его в репозиторий
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Update schedule PDF" && git push)
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update schedule PDF" && git push https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git HEAD:${{ github.ref }})
